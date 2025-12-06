@@ -13,7 +13,6 @@ if(any(installed_libs == F)){
 invisible(lapply(libs, library, character.only = T))
 
 ### Functions ###
-
 z_val_nr <- function(rst, na.rm=TRUE) {
   r_mean <- global(rst, "mean", na.rm = na.rm)[,1]
   r_std <- global(rst, "sd", na.rm = na.rm)[,1]
@@ -49,118 +48,13 @@ metrics_calc_clas <- function(classified_values, testing_values) {
   cat("MAE: ", round(Mean_AE,2), " Median AE: ", round(Median_AE, 2), " RMSE: ", round(RMSE, 2), " MAD: ", round(MAD,2), " MAPE: ", round(MAPE,2), "%")
 }
 
-enhanced_metrics_calc <- function(predicted_values, actual_values, model_name = "Model") {
-  
-  # Handle different input formats
-  if(is.data.frame(predicted_values)) {
-    if("est_value" %in% names(predicted_values)) {
-      pred <- predicted_values$est_value
-    } else {
-      # If it's a data frame but no est_value column, assume it's the actual values
-      pred <- predicted_values[[1]]  # Take first column
-    }
-  } else {
-    pred <- predicted_values
-  }
-  
-  if(is.data.frame(actual_values)) {
-    if("eta_kek_val" %in% names(actual_values)) {
-      actual <- actual_values$eta_kek_val
-    } else {
-      actual <- actual_values[[1]]  # Take first column
-    }
-  } else {
-    actual <- actual_values
-  }
-  
-  # Check if we need to swap (common mistake: passing actual, predicted instead of predicted, actual)
-  if(length(pred) != length(actual)) {
-    stop("Predicted and actual values must have the same length")
-  }
-  
-  # Basic metrics
-  MAE <- mean(abs(pred - actual))
-  Median_AE <- median(abs(pred - actual))
-  RMSE <- sqrt(mean((pred - actual)^2))
-  
-  # Additional robust metrics
-  MAD <- mad(actual - pred)  # More robust MAD calculation
-  MAPE <- 100 * mean(abs((actual - pred) / actual), na.rm = TRUE)
-  
-  # New metrics
-  R_squared <- cor(pred, actual)^2
-  Mean_Error <- mean(pred - actual)  # Bias
-  SD_Error <- sd(pred - actual)      # Standard deviation of errors
-  
-  # Symmetric MAPE (better for values near zero)
-  sMAPE <- 100 * mean(2 * abs(pred - actual) / (abs(pred) + abs(actual)), na.rm = TRUE)
-  
-  # Mean Absolute Scaled Error (MASE) - requires seasonal data
-  # MASE <- mean(abs(pred - actual)) / mean(abs(diff(actual)), na.rm = TRUE)
-  
-  # Quantile-based metrics
-  Q1_Error <- quantile(abs(pred - actual), 0.25)
-  Q3_Error <- quantile(abs(pred - actual), 0.75)
-  IQR_Error <- Q3_Error - Q1_Error
-  
-  # Maximum absolute error
-  Max_AE <- max(abs(pred - actual))
-  
-  # Normalized metrics
-  NRMSE <- RMSE / (max(actual) - min(actual))  # Normalized RMSE
-  NMAE <- MAE / mean(actual)  # Normalized MAE
-  
-  # Create results data frame
-  results <- data.frame(
-    Metric = c("MAE", "Median_AE", "RMSE", "MAD", "MAPE", "sMAPE", 
-               "R_squared", "Mean_Error", "SD_Error", "Max_AE", 
-               "Q1_Error", "Q3_Error", "IQR_Error", "NRMSE", "NMAE"),
-    Value = c(MAE, Median_AE, RMSE, MAD, MAPE, sMAPE, 
-              R_squared, Mean_Error, SD_Error, Max_AE, 
-              Q1_Error, Q3_Error, IQR_Error, NRMSE, NMAE)
-  )
-  
-  # Print formatted results
-  cat("\n", paste(rep("=", 50), collapse=""), "\n")
-  cat("Performance Metrics for:", model_name, "\n")
-  cat(paste(rep("=", 50), collapse=""), "\n")
-  
-  cat("ACCURACY METRICS:\n")
-  cat(sprintf("  MAE:        %.3f\n", MAE))
-  cat(sprintf("  Median AE:  %.3f\n", Median_AE))
-  cat(sprintf("  RMSE:       %.3f\n", RMSE))
-  cat(sprintf("  R²:         %.3f\n", R_squared))
-  
-  cat("\nROBUST METRICS:\n")
-  cat(sprintf("  MAD:        %.3f\n", MAD))
-  cat(sprintf("  Q1 Error:   %.3f\n", Q1_Error))
-  cat(sprintf("  Q3 Error:   %.3f\n", Q3_Error))
-  cat(sprintf("  IQR Error:  %.3f\n", IQR_Error))
-  
-  cat("\nPERCENTAGE METRICS:\n")
-  cat(sprintf("  MAPE:       %.2f%%\n", MAPE))
-  cat(sprintf("  sMAPE:      %.2f%%\n", sMAPE))
-  
-  cat("\nBIAS & SPREAD:\n")
-  cat(sprintf("  Mean Error: %.3f\n", Mean_Error))
-  cat(sprintf("  SD Error:   %.3f\n", SD_Error))
-  cat(sprintf("  Max AE:     %.3f\n", Max_AE))
-  
-  cat("\nNORMALIZED METRICS:\n")
-  cat(sprintf("  NRMSE:      %.3f\n", NRMSE))
-  cat(sprintf("  NMAE:       %.3f\n", NMAE))
-  
-  return(results)
-}
-
-
 ### Data preparation ###
-B <- sf::st_read("C:/Users/kiril/UT_Research/2025_05_Tallinn_Tartu_Parnu_Narva/Data/Working/etak_ehr_hooned.gpkg")
-R <- sf::st_read("C:/Users/kiril/UT_Research/2025_05_Tallinn_Tartu_Parnu_Narva/Data/Working/Tartu_Tallinn_Narva_Parnu.gpkg")
-Tallinn <- terra::rast("C:/Users/kiril/UT_Research/2025_05_Tallinn_Tartu_Parnu_Narva/Data/Working/Tallinn_Downscaled_LST_usingS2_10m_2024_03_06.tif")
-Tartu <- terra::rast("C:/Users/kiril/UT_Research/2025_05_Tallinn_Tartu_Parnu_Narva/Data/Working/TARTU_20250223_10m_LST.tif")
-Parnu <- terra::rast("C:/Users/kiril/UT_Research/2025_05_Tallinn_Tartu_Parnu_Narva/Data/Working/Parnu_LST_10_m_LC08_20250317.tif")
-Narva <- terra::rast("C:/Users/kiril/UT_Research/2025_05_Tallinn_Tartu_Parnu_Narva/Data/Working/NARVA_20250327_10m_LST_4.tif")
+B <- sf::st_read("...")
+R <- sf::st_read("...")
+Tallinn <- terra::rast("...")
+Tartu <- terra::rast("...")
+Parnu <- terra::rast("...")
+Narva <- terra::rast("...")
 
 #Br <- B[B$kaos_kood_peamine %in% c('11221', '11222'),]
 #table(!is.na(Br$energiaklass))
@@ -290,17 +184,16 @@ CRBd_for_merge$Origin <- 'From Building Information Registry'
 
 all_data_for_study <- rbind(CRBd_for_merge[,c('ehr_gid', 'Housing_Type', 'esmane_kasutus', 'suletud_netopind', 'mean_value', 
                                               'mean_knn_distance', 'max_korruste_arv', 'ehitisalune_pind', 'Lon', 'Lat', 'eta_kek_val', 'Origin')], predictions)
-data.table::fwrite(all_data_for_study, "C:/Users/kiril/UT_Research/2025_05_Tallinn_Tartu_Parnu_Narva/Results/2025_06_24_Modelling_results_buildings.csv")
+data.table::fwrite(all_data_for_study, "...")
 
 
 
 enhanced_metrics_calc(test_set_reg_1, test_set)
 
-### Average Neural Network Model
 avnnet_grid <- expand.grid(
-  size = c(5, 10, 15, 20, 25, 30),     # Hidden units
-  decay = c(0.001, 0.01, 0.1, 0.2, 0.5), # Weight decay
-  bag = c(TRUE)                # Use bagging
+  size = c(5, 10, 15, 20, 25, 30),     
+  decay = c(0.001, 0.01, 0.1, 0.2, 0.5), 
+  bag = c(TRUE)                
 )
 
 avnnet_model <- caret::train(
@@ -324,13 +217,13 @@ test_set_reg_2 <- cbind(rf_c_2, test_set)
 colnames(test_set_reg_2)[1] <- 'est_value'
 rf_clas_res <- metrics_calc_clas(test_set_reg_2, test_set)
 
-saveRDS(avnnet_model, "C:/Users/kiril/UT_Research/2025_05_Tallinn_Tartu_Parnu_Narva/Models/2025_06_24_Model_AvNET_REG.rds")
+saveRDS(avnnet_model, "...")
 
 enhanced_metrics_calc(test_set_reg_2, test_set)
 
 
-predictions <- data.table::fread("C:/Users/kiril/UT_Research/2025_05_Tallinn_Tartu_Parnu_Narva/Results/2025_06_24_Modelling_results_buildings.csv")
-eis <- sf::st_read("C:/Users/kiril/UT_Research/2024_05_KredeX/Intermediate_files/KredeX_Points_All.gpkg") |>
+predictions <- data.table::fread("...")
+eis <- sf::st_read("...") |>
   sf::st_drop_geometry()
 
 eis_s <- eis[,c('ehr_kood', 'KredEx')]
@@ -406,6 +299,7 @@ rf_clas_res <- metrics_calc_clas(test_set_reg, test_set_reg)
 histogram(abs(test_set_reg$est_value-test_set_reg$e_c))
 
 
-data_for_cleaning <- data.table::fread("C:/Users/kiril/UT_Research/2025_05_Tallinn_Tartu_Parnu_Narva/Results/2025_06_24_Modelling_results_buildings.csv")
+data_for_cleaning <- data.table::fread("...")
 clean <- data_for_cleaning[!duplicated(data_for_cleaning[,c('ehr_gid')]),]
-data.table::fwrite(clean, "C:/Users/kiril/UT_Research/2025_05_Tallinn_Tartu_Parnu_Narva/Results/2025_07_03_Modelling_results_buildings_clean.csv")
+data.table::fwrite(clean, "...")
+
