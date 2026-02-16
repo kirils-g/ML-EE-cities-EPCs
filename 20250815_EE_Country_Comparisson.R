@@ -96,7 +96,7 @@ CRBd$Housing_Type <- dplyr::case_when(
 
 CRBd_n <- CRBd[CRBd$Housing_Type %in% c(1,2,3),]
 
-epc <- data.table::fread("C:/Users/kiril/UT_Research/2024_06_Tallinn_building_cons/QGIS/Data/Ehitise energiaklassi andmed.csv")
+epc <- data.table::fread("...")
 epc$ehr_gid <- as.character(epc$ehr_kood)
 CRBde <- dplyr::left_join(CRBd, epc[,c('ehr_gid','eta_kek_val')], by='ehr_gid')
 CRBdee <- CRBde |>
@@ -168,12 +168,8 @@ rf_c_1 <- as.data.frame(predict(rf_cons_model_smote,
 test_set_reg_1 <- cbind(rf_c_1, test_set)
 colnames(test_set_reg_1)[1] <- 'est_value'
 rf_clas_res <- metrics_calc_clas(test_set_reg_1, test_set)
-#MAE:  33.74  Median AE:  19.76  RMSE:  61.03  MAD:  44.33  MAPE:  11.67 % - with e_c
-#MAE:  38.21  Median AE:  19.12  RMSE:  126.2  MAD:  35.29  MAPE:  13.06 % - with eta_kek_val
-#MAE:  32.04  Median AE:  20.76  RMSE:  48.55  MAD:  33.38  MAPE:  13.7 % - eta_kek_val
 
-
-saveRDS(rf_cons_model_smote, "C:/Users/kiril/UT_Research/2025_05_Tallinn_Tartu_Parnu_Narva/Models/2025_06_24_Model_RF_REG.rds")
+saveRDS(rf_cons_model_smote, "...")
 
 for_predictions <- CRBd_for_training[complete.cases(CRBd_for_training),]
 predictions <- cbind(for_predictions, data.frame(predict(rf_cons_model_smote, for_predictions[,c('Housing_Type', 'esmane_kasutus', 'suletud_netopind', 'mean_value', 
@@ -295,11 +291,11 @@ test_set_reg$est_value <- dplyr::case_when(
 
 cat("Random forest: classification")
 rf_clas_res <- metrics_calc_clas(test_set_reg, test_set_reg)
-#MAE:  33.93  Median AE:  17.5  RMSE:  58.72  MAD:  51.91  MAPE:  11.4 %
 histogram(abs(test_set_reg$est_value-test_set_reg$e_c))
 
 
 data_for_cleaning <- data.table::fread("...")
 clean <- data_for_cleaning[!duplicated(data_for_cleaning[,c('ehr_gid')]),]
 data.table::fwrite(clean, "...")
+
 
